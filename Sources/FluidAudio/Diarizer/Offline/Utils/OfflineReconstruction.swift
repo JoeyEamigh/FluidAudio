@@ -1,6 +1,16 @@
 import Accelerate
 import Foundation
 
+struct SegmentBuildResult {
+    let segments: [TimedSpeakerSegment]
+    /// Frame-level soft speaker posteriors: [totalFrames][clusterCount]
+    let posteriors: [[Float]]
+    /// Duration of each frame in seconds
+    let frameDuration: Double
+    /// Speaker IDs in column order (maps column index to "S1", "S2", etc.)
+    let speakerIds: [String]
+}
+
 struct OfflineReconstruction {
     private let config: OfflineDiarizerConfig
     private let logger = AppLogger(category: "OfflineReconstruction")
@@ -20,11 +30,12 @@ struct OfflineReconstruction {
         segmentation: SegmentationOutput,
         hardClusters: [[Int]],
         centroids: [[Double]]
-    ) -> [TimedSpeakerSegment] {
-        guard segmentation.numChunks > 0, segmentation.numFrames > 0 else { return [] }
+    ) -> SegmentBuildResult {
+        let emptyResult = SegmentBuildResult(segments: [], posteriors: [], frameDuration: 0, speakerIds: [])
+        guard segmentation.numChunks > 0, segmentation.numFrames > 0 else { return emptyResult }
 
         let frameDuration = segmentation.frameDuration
-        guard frameDuration > 0 else { return [] }
+        guard frameDuration > 0 else { return emptyResult }
 
         let clusterCount = max(centroids.count, 1)
         let gapThreshold = max(config.minGapDuration, config.segmentationMinDurationOff)
@@ -216,7 +227,22 @@ struct OfflineReconstruction {
         }
 
         let merged = mergeSegments(rawSegments, gapThreshold: gapThreshold)
-        return sanitize(segments: merged)
+        let finalSegments = sanitize(segments: merged)
+
+        // Convert activationAverages to Float posteriors and build speaker ID list.
+        let posteriorFloats: [[Float]] = activationAverages.map { row in row.map { Float($0) } }
+        var speakerIds: [String] = []
+        speakerIds.reserveCapacity(clusterCount)
+        for cluster in 0..<clusterCount {
+            speakerIds.append("S\(cluster + 1)")
+        }
+
+        return SegmentBuildResult(
+            segments: finalSegments,
+            posteriors: posteriorFloats,
+            frameDuration: frameDuration,
+            speakerIds: speakerIds
+        )
     }
 
     func buildSpeakerDatabase(

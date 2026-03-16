@@ -299,13 +299,13 @@ public final class OfflineDiarizerManager {
         }
 
         let reconstruction = OfflineReconstruction(config: config)
-        let segments = reconstruction.buildSegments(
+        let buildResult = reconstruction.buildSegments(
             segmentation: segmentation,
             hardClusters: chunkAssignments,
             centroids: centroids
         )
 
-        let speakerDatabase = reconstruction.buildSpeakerDatabase(segments: segments)
+        let speakerDatabase = reconstruction.buildSpeakerDatabase(segments: buildResult.segments)
 
         if let exportPath = config.embeddingExportPath {
             try exportEmbeddings(
@@ -325,10 +325,19 @@ public final class OfflineDiarizerManager {
             postProcessingSeconds: max(0, totalProcessing - segmentationTime - embeddingTime - clusteringTime)
         )
 
+        let flatPosteriors: [Float]? = buildResult.posteriors.isEmpty ? nil : buildResult.posteriors.flatMap { $0 }
+        let numFrames = buildResult.posteriors.count
+        let numSpeakers = buildResult.posteriors.first?.count ?? 0
+
         return DiarizationResult(
-            segments: segments,
+            segments: buildResult.segments,
             speakerDatabase: speakerDatabase,
-            timings: timings
+            timings: timings,
+            posteriors: flatPosteriors,
+            posteriorsNumFrames: flatPosteriors != nil ? numFrames : nil,
+            posteriorsNumSpeakers: flatPosteriors != nil ? numSpeakers : nil,
+            posteriorsFrameDuration: flatPosteriors != nil ? Float(buildResult.frameDuration) : nil,
+            posteriorsSpeakerIds: flatPosteriors != nil ? buildResult.speakerIds : nil
         )
     }
 

@@ -127,14 +127,39 @@ public struct DiarizationResult: Sendable {
     /// Performance timings collected during diarization
     public let timings: PipelineTimings?
 
+    /// Frame-level soft speaker posteriors, flattened row-major.
+    public let posteriors: [Float]?
+
+    /// Number of frames (rows) in the posteriors matrix.
+    public let posteriorsNumFrames: Int?
+
+    /// Number of speakers (columns) in the posteriors matrix.
+    public let posteriorsNumSpeakers: Int?
+
+    /// Duration of each frame in seconds.
+    public let posteriorsFrameDuration: Float?
+
+    /// Speaker IDs in column order (maps column index to cluster ID).
+    public let posteriorsSpeakerIds: [String]?
+
     public init(
         segments: [TimedSpeakerSegment],
         speakerDatabase: [String: [Float]]? = nil,
-        timings: PipelineTimings? = nil
+        timings: PipelineTimings? = nil,
+        posteriors: [Float]? = nil,
+        posteriorsNumFrames: Int? = nil,
+        posteriorsNumSpeakers: Int? = nil,
+        posteriorsFrameDuration: Float? = nil,
+        posteriorsSpeakerIds: [String]? = nil
     ) {
         self.segments = segments
         self.speakerDatabase = speakerDatabase
         self.timings = timings
+        self.posteriors = posteriors
+        self.posteriorsNumFrames = posteriorsNumFrames
+        self.posteriorsNumSpeakers = posteriorsNumSpeakers
+        self.posteriorsFrameDuration = posteriorsFrameDuration
+        self.posteriorsSpeakerIds = posteriorsSpeakerIds
     }
 }
 
