@@ -34,6 +34,12 @@ let package = Package(
                 "Frameworks",
                 "ASR/ContextBiasing",
                 "ASR/CtcModels.swift",
+                // WIP streaming ASR managers do not build under Swift 6 strict concurrency
+                "ASR/Streaming/StreamingAsrManager.swift",
+                "ASR/Streaming/StreamingAsrSession.swift",
+                "ASR/Streaming/StreamingEouAsrManager.swift",
+                "ASR/Streaming/RnntDecoder.swift",
+                "ASR/Streaming/Tokenizer.swift",
             ]
         ),
         .target(
